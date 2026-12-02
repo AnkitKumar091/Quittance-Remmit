@@ -2,8 +2,6 @@
 
 **Invoices that reconcile themselves.** Quittance is open-source invoicing for freelancers on Stellar: create an invoice, share a pay link, get paid in USDC or XLM, and let Quittance match every payment to the right invoice, including instalments, overpayments, wrong-asset payments and mistyped memos.
 
-> Stellar **testnet** only. MIT licensed. Built for the [Stellar Wave Program](https://www.drips.network/wave/stellar).
-
 ## Why
 
 Freelancers paid in stablecoins lose hours to bookkeeping. Real clients pay in instalments, forget or mistype the memo, send XLM for a USDC invoice, or pay while your tooling is down. Existing Stellar invoicing tools match on an exact memo and amount and leave everything else to manual work. Payers, meanwhile, can't check that the invoice they're paying is the one that was issued.
