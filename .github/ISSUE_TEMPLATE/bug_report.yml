@@ -1,0 +1,43 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the exact error message, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in, create an invoice in USDC
+        2. Pay it from another testnet account with memo ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [web, api, contracts, shared, docs/ci]
+    validations:
+      required: true
+  - type: input
+    id: tx
+    attributes:
+      label: Testnet transaction hash (if relevant)
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Commit SHA, OS, Node version, browser + Freighter version.

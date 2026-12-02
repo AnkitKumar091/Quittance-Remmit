@@ -1,0 +1,41 @@
+{
+  "name": "quittance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Invoicing for freelancers on Stellar: share a pay link, get paid in USDC/XLM, reconcile automatically.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "setup:env": "node scripts/setup-env.mjs",
+    "deps:build": "pnpm --filter @quittance/api generate && pnpm --filter @quittance/shared build",
+    "build": "pnpm deps:build && pnpm -r --filter=!@quittance/shared run build",
+    "dev": "pnpm deps:build && pnpm -r --parallel --filter=!@quittance/shared run dev",
+    "lint": "pnpm deps:build && pnpm -r run lint",
+    "typecheck": "pnpm deps:build && pnpm -r run typecheck",
+    "test": "pnpm deps:build && pnpm -r run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @quittance/api db:migrate",
+    "contracts:fmt": "cargo fmt --manifest-path contracts/Cargo.toml --all",
+    "contracts:lint": "cargo clippy --manifest-path contracts/Cargo.toml --all-targets -- -D warnings",
+    "contracts:test": "cargo test --manifest-path contracts/Cargo.toml",
+    "contracts:build": "cargo build --manifest-path contracts/Cargo.toml --target wasm32v1-none --release",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "17.14.0",
+    "husky": "9.1.7",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  }
+}

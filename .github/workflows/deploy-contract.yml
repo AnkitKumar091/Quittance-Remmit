@@ -1,0 +1,44 @@
+name: Deploy contract (testnet)
+
+# Manually triggered: builds invoice_settlement and deploys it to Stellar testnet.
+# Optional repository secret STELLAR_DEPLOYER_SECRET (a funded testnet account); without it a
+# throwaway Friendbot-funded account deploys. The contract id is printed in the job summary.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts
+      - name: Test and build contract
+        working-directory: contracts
+        run: |
+          cargo test
+          cargo build --target wasm32v1-none --release
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @quittance/shared build
+      - name: Deploy
+        env:
+          DEPLOYER_SECRET: ${{ secrets.STELLAR_DEPLOYER_SECRET }}
+        run: >-
+          pnpm --filter @quittance/api exec tsx scripts/deploy-contract.ts
+          ../../contracts/target/wasm32v1-none/release/invoice_settlement.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: invoice_settlement-wasm
+          path: contracts/target/wasm32v1-none/release/invoice_settlement.wasm

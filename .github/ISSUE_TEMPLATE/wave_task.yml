@@ -1,0 +1,45 @@
+name: Wave task (maintainers)
+description: A scoped task for the Stellar Wave Program
+labels: [wave]
+body:
+  - type: dropdown
+    id: complexity
+    attributes:
+      label: Complexity
+      options: ['Trivial (100 pts)', 'Medium (150 pts)', 'High (200 pts)']
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What exists today and why this matters.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete, checkable outcomes.
+      placeholder: '- [ ] ...'
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files / areas
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: Suggested approach
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test requirements
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: 'Contributors: comment to apply and wait to be assigned before opening a PR.'

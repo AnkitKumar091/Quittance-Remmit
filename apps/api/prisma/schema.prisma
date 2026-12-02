@@ -1,0 +1,235 @@
+// Quittance data model. All money columns are BigInt stroops (1 unit = 10^7 stroops).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PARTIALLY_PAID
+  PAID
+  OVERPAID
+  VOID
+}
+
+enum PaymentSource {
+  CLASSIC
+  CONTRACT
+}
+
+enum MatchStatus {
+  MATCHED
+  MANUAL
+  UNMATCHED
+  DISMISSED
+}
+
+enum MatchReason {
+  REFERENCE
+  CONTRACT_EVENT
+  NO_REFERENCE
+  UNKNOWN_REFERENCE
+  WRONG_ASSET
+  INVOICE_VOID
+  INVOICE_DRAFT
+  ASSIGNED_BY_USER
+}
+
+enum ReminderKind {
+  BEFORE_DUE
+  ON_DUE
+  OVERDUE
+}
+
+model User {
+  id            String    @id @default(cuid())
+  /// Stellar account (G...) used to sign in.
+  account       String    @unique
+  /// Account that receives payments; defaults to `account`.
+  payoutAccount String
+  displayName   String?
+  businessName  String?
+  /// ISO 4217 code used for fiat-equivalent display.
+  fiatCurrency  String    @default("USD")
+  /// Last issued invoice sequence number (per user).
+  invoiceSeq    Int       @default(0)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+  clients       Client[]
+  invoices      Invoice[]
+}
+
+/// Single-use nonce embedded in a sign-in challenge transaction.
+model AuthNonce {
+  id        String    @id
+  account   String
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model Client {
+  id         String    @id @default(cuid())
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name       String
+  email      String?
+  company    String?
+  address    String?
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  invoices   Invoice[]
+
+  @@index([ownerId, archivedAt])
+}
+
+model Invoice {
+  id                 String         @id @default(cuid())
+  ownerId            String
+  owner              User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  clientId           String?
+  client             Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  /// Human number, e.g. "INV-0007"; assigned on issue, unique per owner.
+  number             String?
+  /// Checked payment reference used as the transaction memo; assigned on issue.
+  reference          String?        @unique
+  status             InvoiceStatus  @default(DRAFT)
+  assetCode          String
+  assetIssuer        String?
+  payeeAccount       String
+  /// Snapshots taken on issue so later profile/client edits never change an issued invoice.
+  fromName           String?
+  billToName         String?
+  billToCompany      String?
+  billToAddress      String?
+  billToEmail        String?
+  subtotal           BigInt
+  discount           BigInt         @default(0)
+  /// Tax rate in basis points (0..10000).
+  taxBps             Int            @default(0)
+  taxAmount          BigInt         @default(0)
+  total              BigInt
+  /// Cached sum of matched payments; the payment ledger is the source of truth.
+  amountPaid         BigInt         @default(0)
+  issueDate          DateTime?      @db.Timestamptz(3)
+  dueDate            DateTime       @db.Timestamptz(3)
+  notes              String?
+  /// sha256 of the canonical invoice, set on issue.
+  contentHash        Bytes?
+  anchoredAt         DateTime?      @db.Timestamptz(3)
+  anchorTxHash       String?
+  /// { quote, rate, source, at } captured on issue for fiat display.
+  fxSnapshot         Json?
+  paidAt             DateTime?      @db.Timestamptz(3)
+  voidedAt           DateTime?      @db.Timestamptz(3)
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(3)
+  lineItems          LineItem[]
+  payments           Payment[]      @relation("PaymentInvoice")
+  suggestedPayments  Payment[]      @relation("PaymentSuggestion")
+  reminders          Reminder[]
+  events             InvoiceEvent[]
+
+  @@unique([ownerId, number])
+  @@index([ownerId, status])
+  @@index([payeeAccount, status])
+}
+
+model LineItem {
+  id            String  @id @default(cuid())
+  invoiceId     String
+  invoice       Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  position      Int
+  description   String
+  /// Quantity in thousandths (1.5 => 1500).
+  quantityMilli Int
+  unitPrice     BigInt
+  amount        BigInt
+
+  @@unique([invoiceId, position])
+}
+
+model Payment {
+  id                 String        @id @default(cuid())
+  /// "txHash:opIndex" for classic payments, the event id for contract payments.
+  uniqueKey          String        @unique
+  source             PaymentSource
+  txHash             String
+  fromAccount        String
+  toAccount          String
+  assetCode          String
+  assetIssuer        String?
+  amount             BigInt
+  memo               String?
+  ledger             Int
+  closedAt           DateTime      @db.Timestamptz(3)
+  /// User whose payout account received the payment (null if no user matched).
+  ownerId            String?
+  invoiceId          String?
+  invoice            Invoice?      @relation("PaymentInvoice", fields: [invoiceId], references: [id], onDelete: SetNull)
+  matchStatus        MatchStatus
+  matchReason        MatchReason
+  suggestedInvoiceId String?
+  suggestedInvoice   Invoice?      @relation("PaymentSuggestion", fields: [suggestedInvoiceId], references: [id], onDelete: SetNull)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([ownerId, matchStatus])
+  @@index([toAccount])
+  @@index([invoiceId])
+}
+
+/// Resume point for an ingester, e.g. "horizon:G..." or "soroban:C...".
+model IngestCursor {
+  id        String   @id
+  cursor    String
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Reminder {
+  id           String       @id @default(cuid())
+  invoiceId    String
+  invoice      Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind         ReminderKind
+  scheduledFor DateTime     @db.Timestamptz(3)
+  sentAt       DateTime?    @db.Timestamptz(3)
+  attempts     Int          @default(0)
+  error        String?
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@unique([invoiceId, kind])
+  @@index([sentAt, scheduledFor])
+}
+
+model InvoiceEvent {
+  id        String   @id @default(cuid())
+  invoiceId String
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type      String
+  /// Stellar account or "system".
+  actor     String
+  data      Json     @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([invoiceId, createdAt])
+}
+
+model FxRate {
+  base      String
+  quote     String
+  rate      Decimal  @db.Decimal(30, 12)
+  source    String
+  fetchedAt DateTime @db.Timestamptz(3)
+
+  @@id([base, quote])
+}
