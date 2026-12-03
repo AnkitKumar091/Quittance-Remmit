@@ -1,6 +1,7 @@
 'use client';
 
 import { formatReference } from '@quittance/shared';
+import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useProfile } from '@/components/profile-context';
@@ -17,7 +18,21 @@ import {
 import { api, errorMessage } from '@/lib/api';
 import type { Invoice, InvoiceEvent, Payment } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
-import { connectWallet, signWithWallet } from '@/lib/wallet';
+
+const AnchorButton = dynamic(
+  () =>
+    import('./AnchorButton').then(
+      (mod) => mod.AnchorButton as React.ComponentType<{
+        invoiceId: string;
+        anchored: boolean;
+        amountPaid: string;
+        profile: { account: string } | null;
+        onSuccess: () => void;
+        busy: string | null;
+      }>,
+    ),
+  { ssr: false },
+);
 
 export default function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -76,26 +91,6 @@ export default function InvoiceDetailPage() {
       },
       'Pay link copied.',
     );
-  const anchor = () =>
-    run(
-      'anchor',
-      async () => {
-        const account = await connectWallet();
-        if (account !== profile.account)
-          throw new Error(`Switch Freighter to ${profile.account} to anchor your invoices.`);
-        const prepared = await api.post<{ transaction: string; networkPassphrase: string }>(
-          `/invoices/${id}/anchor/prepare`,
-        );
-        const signed = await signWithWallet(
-          prepared.transaction,
-          account,
-          prepared.networkPassphrase,
-        );
-        await api.post(`/invoices/${id}/anchor/confirm`, { transaction: signed });
-      },
-      'Anchored on Stellar. Your client can now pay through the contract and verify the invoice.',
-    );
-
   const payable = inv.status === 'OPEN' || inv.status === 'PARTIALLY_PAID';
 
   return (
@@ -132,9 +127,16 @@ export default function InvoiceDetailPage() {
                   Copy pay link
                 </Button>
                 {!inv.anchored && inv.amountPaid === '0' && (
-                  <Button variant="secondary" onClick={anchor} busy={busy === 'anchor'}>
-                    Anchor on-chain
-                  </Button>
+                  <AnchorButton
+                    invoiceId={id}
+                    anchored={inv.anchored}
+                    amountPaid={inv.amountPaid}
+                    profile={profile}
+                    onSuccess={() => {
+                      void invoice.reload();
+                    }}
+                    busy={busy}
+                  />
                 )}
                 {inv.amountPaid === '0' && !inv.anchored && (
                   <Button variant="danger" onClick={voidInvoice} busy={busy === 'void'}>

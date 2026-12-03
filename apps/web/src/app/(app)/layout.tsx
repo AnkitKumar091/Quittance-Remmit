@@ -8,7 +8,7 @@ import { Button, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { Profile } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
-import { shortAccount } from '@/lib/wallet';
+import { shortAccount } from '@/lib/wallet-utils';
 
 const NAV = [
   { href: '/dashboard', label: 'Dashboard' },
