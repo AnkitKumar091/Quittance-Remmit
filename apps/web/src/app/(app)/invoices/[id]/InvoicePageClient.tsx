@@ -1,7 +1,6 @@
 'use client';
 
 import { formatReference } from '@quittance/shared';
-import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useProfile } from '@/components/profile-context';
@@ -17,21 +16,7 @@ import {
 import { api, errorMessage } from '@/lib/api';
 import type { Invoice, InvoiceEvent, Payment } from '@/lib/types';
 import { useApi } from '@/lib/use-api';
-
-const AnchorButton = dynamic(
-  () =>
-    import('./AnchorButton').then(
-      (mod) => mod.AnchorButton as React.ComponentType<{
-        invoiceId: string;
-        anchored: boolean;
-        amountPaid: string;
-        profile: { account: string } | null;
-        onSuccess: () => void;
-        busy: string | null;
-      }>,
-    ),
-  { ssr: false },
-);
+import { AnchorButton } from './AnchorButton';
 
 interface InvoicePageClientProps {
   invoice: Invoice;

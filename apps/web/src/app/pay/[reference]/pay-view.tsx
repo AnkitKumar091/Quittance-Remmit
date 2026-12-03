@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Field, Input, Money, StatusBadge } from '@/components/ui';
 import type { PublicInvoice } from '@/lib/types';
 import { type Verification, verifyInvoice } from '@/lib/verify';
-import { connectWallet, signWithWallet } from '@/lib/wallet';
 
 type Rail = 'classic' | 'contract';
 
@@ -87,6 +86,7 @@ export function PayView({ initial }: { initial: PublicInvoice }) {
     setBusy(true);
     setMessage(null);
     try {
+      const { connectWallet, signWithWallet } = await import('@/lib/wallet');
       const payer = await connectWallet();
       const prepared = await post<{
         transaction: string;

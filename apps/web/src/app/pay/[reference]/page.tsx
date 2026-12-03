@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PayViewClient } from './PayViewClient';
+import { PayView } from './pay-view';
 import { apiBaseUrl } from '@/lib/config';
 import type { PublicInvoice } from '@/lib/types';
 
@@ -34,5 +34,5 @@ export default async function PayPage({ params }: { params: Promise<{ reference:
   const { reference } = await params;
   const invoice = await load(reference);
   if (!invoice) notFound();
-  return <PayViewClient initial={invoice} />;
+  return <PayView initial={invoice} />;
 }

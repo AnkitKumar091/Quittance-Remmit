@@ -2,7 +2,6 @@
 
 import { Button } from '@/components/ui';
 import { api } from '@/lib/api';
-import { connectWallet, signWithWallet } from '@/lib/wallet';
 import type { Profile } from '@/lib/types';
 
 interface AnchorButtonProps {
@@ -24,6 +23,7 @@ export function AnchorButton({
 }: AnchorButtonProps) {
   async function anchor() {
     if (!profile) return;
+    const { connectWallet, signWithWallet } = await import('@/lib/wallet');
     const account = await connectWallet();
     if (account !== profile.account) {
       throw new Error(`Switch Freighter to ${profile.account} to anchor your invoices.`);

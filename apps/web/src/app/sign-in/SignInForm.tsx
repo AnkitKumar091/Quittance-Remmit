@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, Button, Card } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
-import { connectWallet, signWithWallet } from '@/lib/wallet';
 
 export function SignInForm() {
   const router = useRouter();
@@ -16,6 +15,7 @@ export function SignInForm() {
     setBusy(true);
     setError(null);
     try {
+      const { connectWallet, signWithWallet } = await import('@/lib/wallet');
       const account = await connectWallet();
       const challenge = await api.post<{ transaction: string; networkPassphrase: string }>(
         '/auth/challenge',

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { SignInPageClient } from './SignInPageClient';
+import { Suspense } from 'react';
+import { SignInForm } from './SignInForm';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -9,5 +10,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function SignInPage() {
-  return <SignInPageClient />;
+  return (
+    <Suspense>
+      <SignInForm />
+    </Suspense>
+  );
 }
