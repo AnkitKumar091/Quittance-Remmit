@@ -19,6 +19,38 @@ describe('clientInputSchema', () => {
     expect(clientInputSchema.safeParse({ name: ' ' }).success).toBe(false);
     expect(clientInputSchema.safeParse({ name: 'A', email: 'nope' }).success).toBe(false);
   });
+
+  it('accepts a valid email', () => {
+    expect(clientInputSchema.parse({ name: 'A', email: 'a@b.com' }).email).toBe('a@b.com');
+  });
+
+  it('trims surrounding whitespace from the email', () => {
+    expect(clientInputSchema.parse({ name: 'A', email: '  a@b.com ' }).email).toBe('a@b.com');
+  });
+
+  it('treats a whitespace-only email as no email', () => {
+    expect(clientInputSchema.parse({ name: 'A', email: '   ' }).email).toBeNull();
+  });
+
+  it('reports a clear message on the email field', () => {
+    const result = clientInputSchema.safeParse({ name: 'A', email: 'nope' });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(['email']);
+      expect(result.error.issues[0]?.message).toBe(
+        'Enter a valid email address, e.g. name@example.com',
+      );
+    }
+  });
+
+  it.each(['a@', '@b.com', 'a@b', 'a b@c.com'])('rejects malformed email %s', (email) => {
+    expect(clientInputSchema.safeParse({ name: 'A', email }).success).toBe(false);
+  });
+
+  it('rejects an email longer than 254 characters', () => {
+    const email = `${'a'.repeat(250)}@b.com`;
+    expect(clientInputSchema.safeParse({ name: 'A', email }).success).toBe(false);
+  });
 });
 
 describe('invoiceDraftSchema', () => {

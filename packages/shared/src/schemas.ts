@@ -74,7 +74,14 @@ export const dateOnlySchema = fromParser((value) => {
 export const clientInputSchema = z.object({
   name: z.string().trim().min(1, 'name is required').max(120),
   email: z
-    .preprocess(blankToNull, z.email().max(254).nullable().optional())
+    .preprocess(
+      (value) => blankToNull(typeof value === 'string' ? value.trim() : value),
+      z
+        .email('Enter a valid email address, e.g. name@example.com')
+        .max(254, 'Email must be 254 characters or fewer')
+        .nullable()
+        .optional(),
+    )
     .transform((value) => value ?? null),
   company: nullableText(120),
   address: nullableText(500),
